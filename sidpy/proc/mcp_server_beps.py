@@ -37,10 +37,10 @@ LOOP_PARAMETER_LABELS = [
     "coercive_left",
     "coercive_right",
     "slope",
-    "branch_scale_1",
-    "branch_scale_2",
-    "branch_scale_3",
-    "branch_scale_4",
+    "nucleation_bias_1",
+    "nucleation_bias_2",
+    "nucleation_bias_3",
+    "nucleation_bias_4",
 ]
 
 SHO_PARAMETER_LABELS = ["amplitude", "resonance_frequency", "quality_factor", "phase"]
@@ -927,6 +927,36 @@ def _package_result(result: Any) -> Dict[str, Any]:
     return payload
 
 
+def _parameter_stats_summary(parameters: Sequence[Any], parameter_labels: Sequence[str]) -> Dict[str, Any]:
+    """Summarize a parameter map with per-parameter descriptive statistics."""
+    params = np.asarray(parameters, dtype=float)
+    if params.ndim < 1:
+        return {
+            "shape": list(params.shape),
+            "parameter_labels": list(parameter_labels),
+        }
+
+    labels = list(parameter_labels)
+    summary = {
+        "shape": list(params.shape),
+        "parameter_labels": labels,
+        "statistics": [],
+    }
+    for index, label in enumerate(labels[: params.shape[-1]]):
+        values = params[..., index].reshape(-1)
+        summary["statistics"].append(
+            {
+                "label": label,
+                "mean": float(np.mean(values)),
+                "median": float(np.median(values)),
+                "std": float(np.std(values)),
+                "min": float(np.min(values)),
+                "max": float(np.max(values)),
+            }
+        )
+    return summary
+
+
 def fit_beps_loops(
     data: Sequence[Any],
     dc_voltage: Sequence[float],
@@ -1422,6 +1452,16 @@ def fit_beps_dataset_from_reader_payload(
         fit_quality=beps_quality,
     )
 
+    workflow_summary = {
+        "source_dataset_id": source_dataset_id,
+        "sho_dataset_id": sho_dataset["dataset_id"],
+        "beps_dataset_id": beps_dataset["dataset_id"],
+        "cycle_index": int(sho_cycle_index),
+        "loop_roll_steps": int(loop_input["source_slice"].get("loop_roll_steps", 0)),
+        "workflow_fit_quality": beps_quality,
+        "beps_parameter_summary": _parameter_stats_summary(beps_params, LOOP_PARAMETER_LABELS),
+    }
+
     return {
         "source_dataset_id": source_dataset_id,
         "sho_result": sho_result,
@@ -1434,6 +1474,7 @@ def fit_beps_dataset_from_reader_payload(
         "beps_result": beps_result,
         "beps_dataset": beps_dataset,
         "beps_dataset_id": beps_dataset["dataset_id"],
+        "workflow_summary": workflow_summary,
     }
 
 
@@ -1588,6 +1629,16 @@ def fit_beps_dataset_from_scifireaders_file(
         fit_quality=beps_quality,
     )
 
+    workflow_summary = {
+        "source_dataset_id": source_dataset_id,
+        "sho_dataset_id": sho_dataset["dataset_id"],
+        "beps_dataset_id": beps_dataset["dataset_id"],
+        "cycle_index": int(sho_cycle_index),
+        "loop_roll_steps": int(loop_input["source_slice"].get("loop_roll_steps", 0)),
+        "workflow_fit_quality": beps_quality,
+        "beps_parameter_summary": _parameter_stats_summary(beps_params, LOOP_PARAMETER_LABELS),
+    }
+
     return {
         "source_dataset_id": source_dataset_id,
         "sho_result": sho_result,
@@ -1600,6 +1651,7 @@ def fit_beps_dataset_from_scifireaders_file(
         "beps_result": beps_result,
         "beps_dataset": beps_dataset,
         "beps_dataset_id": beps_dataset["dataset_id"],
+        "workflow_summary": workflow_summary,
     }
 
 

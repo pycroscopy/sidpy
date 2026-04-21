@@ -6,7 +6,12 @@ import numpy as np
 from sklearn.metrics import r2_score
 
 from sidpy.proc import mcp_server_beps as mcp_mod
-from examples.mcp.run_beps_mcp_client import DEFAULT_SERVER_COMMAND, StdioMcpClient, _extract_tool_text
+from examples.mcp.run_beps_mcp_client import (
+    DEFAULT_SERVER_COMMAND,
+    StdioMcpClient,
+    _extract_tool_text,
+    _summarize_tool_result,
+)
 
 
 class TestSidpyCoreMCPTools(unittest.TestCase):
@@ -255,6 +260,45 @@ class TestSidpyCoreMCPTools(unittest.TestCase):
         np.testing.assert_array_equal(aligned_dc, np.array([-2.0, -1.0, 0.0, 1.0, 2.0]))
         np.testing.assert_array_equal(aligned_trace, np.array([12.0, 13.0, 14.0, 10.0, 11.0]))
         self.assertEqual(applied_roll, -2)
+
+    def test_beps_client_summary_includes_fit_quality(self):
+        result = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "fit_kind": "beps_loop",
+                            "parameter_labels": mcp_mod.LOOP_PARAMETER_LABELS,
+                            "parameter_shape": [5, 5, 9],
+                            "parameters": [[[0.0] * 9]],
+                            "workflow_summary": {
+                                "workflow_fit_quality": {
+                                    "overall_r2": 0.995,
+                                    "increasing_branch_r2": 0.994,
+                                    "decreasing_branch_r2": 0.993,
+                                },
+                                "beps_parameter_summary": {
+                                    "shape": [5, 5, 9],
+                                    "parameter_labels": mcp_mod.LOOP_PARAMETER_LABELS,
+                                },
+                            },
+                            "parameter_metadata": {
+                                "fit_quality": {
+                                    "overall_r2": 0.123,
+                                }
+                            },
+                        }
+                    ),
+                }
+            ]
+        }
+
+        summary = _summarize_tool_result(result)
+        self.assertIn("parameter_metadata", summary)
+        self.assertIn("workflow_summary", summary)
+        self.assertIn("workflow_fit_quality", summary)
+        self.assertEqual(summary["workflow_fit_quality"]["overall_r2"], 0.995)
 
     def test_real_file_path_workflow_returns_sho_and_beps_datasets(self):
         from pathlib import Path

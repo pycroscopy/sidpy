@@ -369,6 +369,12 @@ def _summarize_tool_result(result: Dict[str, Any]) -> Dict[str, Any]:
         if key in parsed:
             summary[key] = parsed[key]
 
+    if "workflow_summary" in parsed and isinstance(parsed["workflow_summary"], dict):
+        summary["workflow_summary"] = _summarize_value(parsed["workflow_summary"])
+        workflow_fit_quality = parsed["workflow_summary"].get("workflow_fit_quality")
+        if workflow_fit_quality is not None:
+            summary["workflow_fit_quality"] = _summarize_value(workflow_fit_quality)
+
     parameters = parsed.get("parameters")
     if parameters is not None:
         summary["parameter_preview"] = _preview_nested_numbers(parameters)
@@ -379,6 +385,8 @@ def _summarize_tool_result(result: Dict[str, Any]) -> Dict[str, Any]:
         for key in ("fit_parms_dict", "fitting_functions", "guess_function", "source_code"):
             if key in metadata:
                 compact_metadata[key] = _summarize_value(metadata[key])
+        if "fit_quality" in metadata:
+            compact_metadata["workflow_fit_quality"] = _summarize_value(metadata["fit_quality"])
         if compact_metadata:
             summary["parameter_metadata"] = compact_metadata
 
