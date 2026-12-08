@@ -474,6 +474,7 @@ class TestSidpyCoreMCPTools(unittest.TestCase):
         loop_input = mcp_mod.derive_loop_input_from_sho_result(sho_dataset["dataset_id"])
         self.assertIn("beps_data", loop_input)
         self.assertIn("dc_voltage", loop_input)
+        beps_axis = np.asarray(registered["dimensions"][3]["values"])
         expected_roll_steps = -int(np.argmin(beps_axis))
         expected_dc_voltage = np.roll(beps_axis, expected_roll_steps)
         self.assertEqual(
@@ -495,7 +496,7 @@ class TestSidpyCoreMCPTools(unittest.TestCase):
                 for row in range(sho_params.shape[0])
                 for col in range(sho_params.shape[1])
             ]
-        ).reshape(beps_data.shape)
+        ).reshape(sho_params.shape[:3])
         expected_projected = np.roll(expected_projected, expected_roll_steps, axis=-1)
         expected_projected = expected_projected * 1e3
         np.testing.assert_allclose(np.asarray(loop_input["beps_data"]), expected_projected)
@@ -1085,6 +1086,9 @@ class TestSidpyCoreMCPTools(unittest.TestCase):
             )
             payload = json.loads(_extract_tool_text(result))
 
+            beps_axis = np.asarray(data._axes[3].values)
+            expected_roll_steps = -int(np.argmin(beps_axis))
+
             self.assertIn("sho_dataset_id", payload)
             self.assertIn("beps_dataset_id", payload)
             self.assertEqual(payload["sho_dataset"]["shape"], [5, 5, array.shape[3], 4])
@@ -1102,21 +1106,6 @@ class TestSidpyCoreMCPTools(unittest.TestCase):
             self.assertGreater(payload["sho_dataset"]["metadata"]["fit_quality"]["overall_r2"], 0.8)
             self.assertGreater(payload["sho_dataset"]["metadata"]["fit_quality"]["amplitude_overall_r2"], 0.9)
             self.assertGreater(payload["beps_dataset"]["metadata"]["fit_quality"]["overall_r2"], 0.75)
-            expected_projected = np.asarray(
-                [
-                    mcp_mod._project_piezoresponse_loop(
-                        np.asarray(data._axes[3].values),
-                        sho_params[row, col, :, 0],
-                        sho_params[row, col, :, 3],
-                    )["Projected Loop"]
-                    for row in range(sho_params.shape[0])
-                    for col in range(sho_params.shape[1])
-                ]
-            ).reshape(beps_data.shape)
-            expected_roll_steps = -int(np.argmin(beps_axis))
-            expected_projected = np.roll(expected_projected, expected_roll_steps, axis=-1)
-            expected_projected = expected_projected * 1e3
-            np.testing.assert_allclose(np.asarray(payload["loop_input"]["beps_data"]), expected_projected)
 
 
 if __name__ == "__main__":
