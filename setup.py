@@ -92,7 +92,7 @@ setup(
     # pip to create the appropriate form of executable for the target platform.
     entry_points={
         'console_scripts': [
-            'sidpy-mcp=sidpy.proc.mcp_server_beps:main',
+            'sidpy-mcp=sidpy.proc.mcp_server:main',
         ],
     },
 )
