@@ -113,7 +113,7 @@ jobs:
                 raise SystemExit(f"{wheel_path.name} is missing entry_points.txt")
 
             contents = archive.read(entry_points[0]).decode()
-            expected = "sidpy-mcp = sidpy.proc.mcp_server_beps:main"
+            expected = "sidpy-mcp = sidpy.proc.mcp_server:main"
             if expected not in contents:
                 raise SystemExit(
                     f"{wheel_path.name} does not declare the sidpy-mcp console script"
